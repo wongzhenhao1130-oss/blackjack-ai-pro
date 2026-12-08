@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101010">
+<title>BLACKJACK AI PRO</title>
+<style>
+:root{color-scheme:dark;--bg:#101010;--panel:#1b1b1b;--line:#39332a;--gold:#d7b46a;--text:#f7f2e8;--muted:#b9b1a3;--green:#174d3a;--red:#63352e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:22px 16px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.brand{font-weight:900;letter-spacing:1px;font-size:24px}.brand span{color:var(--gold)}.sub,.muted{color:var(--muted);font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+h2{font-size:18px;margin:0 0 12px}
+label{display:block;font-size:14px;margin:10px 0 6px}
+input,select{width:100%;padding:12px;border:1px solid #554b3a;border-radius:10px;background:#111;color:var(--text);font-size:16px}
+button{border:1px solid var(--gold);border-radius:10px;padding:12px 16px;background:var(--gold);color:#17130b;font-size:16px;font-weight:800;width:100%;margin-top:14px}
+.result{background:#242016;border:1px solid var(--gold);border-radius:13px;padding:16px;margin-top:14px}
+.action{font-size:25px;font-weight:900;color:var(--gold)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+table{width:100%;border-collapse:collapse;font-size:12px;text-align:center}th,td{border:1px solid #514938;padding:7px 3px}th{background:#403722;color:#fff}td.h{background:#174d3a}td.s{background:#63352e}td.d{background:#76601d}td.r{background:#75412f}td.ds{background:#76601d}
+.scroll{overflow-x:auto}
+details summary{cursor:pointer;font-weight:700;color:var(--gold);padding:8px 0}
+footer{margin-top:20px;color:var(--muted);font-size:12px}
+@media(max-width:420px){.grid{grid-template-columns:1fr}table{font-size:11px}th,td{padding:6px 2px}}
+</style>
+</head>
+<body><main>
+<header><div><div class="brand">BLACKJACK <span>AI PRO</span></div><div class="sub">基础策略助手 · 免费网页版原型</div></div><div style="font-size:34px" aria-hidden="true">♠</div></header>
+<section class="card">
+<h2>输入你的手牌</h2>
+<label for="player">玩家手牌（用逗号分开）</label>
+<input id="player" value="10, 6" placeholder="例如：10, 6 或 A, 7">
+<div class="muted">支持 A、2–10、J、Q、K。至少两张牌；最多五张。</div>
+<label for="dealer">庄家明牌</label>
+<select id="dealer"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10" selected>10 / J / Q / K</option><option value="11">A</option></select>
+<div class="grid">
+<div><label><input id="double" type="checkbox" checked style="width:auto"> 允许加倍</label></div>
+<div><label><input id="surrender" type="checkbox" checked style="width:auto"> 允许投降</label></div>
+</div>
+<button id="analyze">分析这一手</button>
+<div id="result" class="result" aria-live="polite"><div class="muted">策略建议</div><div class="action">等待输入</div>输入手牌后点击分析。</div>
+</section>
+<section class="card">
+<h2>策略代码</h2>
+<div class="grid">
+<div><b>H</b> 要牌</div><div><b>S</b> 停牌</div><div><b>D</b> 加倍</div><div><b>DS</b> 可加倍则加倍，否则停牌</div><div><b>R</b> 可投降则投降，否则要牌</div><div><b>RS</b> 可投降则投降，否则停牌</div>
+</div>
+<p class="muted">此策略图适用于4、6、8副牌，庄家 Soft 17 要牌。具体赌场规则不同，策略也可能不同。</p>
+</section>
+<section class="card">
+<details open><summary>硬点数策略表（来自参考图片）</summary><div class="scroll"><table id="hard"></table></div></details>
+<details><summary>软点数策略表（来自参考图片）</summary><div class="scroll"><table id="soft"></table></div></details>
+<p class="muted">参考图没有展示对子分牌策略，因此本版本不会编造对子分牌建议。遇到对子会提醒用户查看赌场对应规则的完整策略表。</p>
+</section>
+<footer>仅供学习和策略练习，不预测下一张牌，也不保证赢钱。赌博有财务风险，请量力而为。</footer>
+</main>
+<script>
+const cols=[2,3,4,5,6,7,8,9,10,11], labels=['2','3','4','5','6','7','8','9','10','A'];
+const hard={
+'5-7':['H','H','H','H','H','H','H','H','H','H'],
+'8':['H','H','H','H','H','H','H','H','H','H'],
+'9':['H','D','D','D','D','H','H','H','H','H'],
+'10':['D','D','D','D','D','D','D','D','H','H'],
+'11':['D','D','D','D','D','D','D','D','D','D'],
+'12':['H','H','S','S','S','H','H','H','H','H'],
+'13':['S','S','S','S','S','H','H','H','H','H'],
+'14':['S','S','S','S','S','H','H','H','H','H'],
+'15':['S','S','S','S','S','H','H','H','R','R'],
+'16':['S','S','S','S','S','H','H','H','R','R'],
+'17':['S','S','S','S','S','S','S','S','S','RS']
+};
+const soft={
+'A,2':['H','H','H','D','D','H','H','H','H','H'],
+'A,3':['H','H','H','D','D','H','H','H','H','H'],
+'A,4':['H','H','D','D','D','H','H','H','H','H'],
+'A,5':['H','H','D','D','D','H','H','H','H','H'],
+'A,6':['H','D','D','D','D','H','H','H','H','H'],
+'A,7':['DS','DS','DS','DS','DS','S','S','H','H','H'],
+'A,8':['S','S','S','S','DS','S','S','S','S','S'],
+'A,9':['S','S','S','S','S','S','S','S','S','S']
+};
+function table(el,data,first){let out='<tr><th>'+first+'</th>'+labels.map(x=>'<th>'+x+'</th>').join('')+'</tr>';for(const [k,vals] of Object.entries(data)){out+='<tr><th>'+k+'</th>'+vals.map(c=>'<td class="'+({'H':'h','S':'s','D':'d','R':'r','RS':'r','DS':'ds'}[c]||'')+'">'+c+'</td>').join('')+'</tr>'}el.innerHTML=out}
+table(document.getElementById('hard'),hard,'硬点数');table(document.getElementById('soft'),soft,'软点数');
+function parseCards(){let a=document.getElementById('player').value.split(',').map(x=>x.trim().toUpperCase()).filter(Boolean);if(a.length<2||a.length>5)throw Error('请输入2至5张牌。');return a.map(x=>x==='A'?11:['J','Q','K'].includes(x)?10:/^(10|[2-9])$/.test(x)?Number(x):( ()=>{throw Error('无法识别牌面：'+x)})())}
+function total(cards){let n=cards.reduce((a,b)=>a+b,0),aces=cards.filter(x=>x===11).length;while(n>21&&aces){n-=10;aces--}return {n,soft:aces>0}}
+function getCode(cards,d){let t=total(cards),n=t.n;if(n>21)return 'BUST';if(n===21)return 'S';if(t.soft){if(n<=13)return d===5||d===6?'D':'H';if(n<=15)return d>=4&&d<=6?'D':'H';if(n===16)return d>=3&&d<=6?'D':'H';if(n===17)return d>=2&&d<=6?'DS':'H';if(n===18)return d>=2&&d<=6?'DS':d===7||d===8?'S':'H';if(n===19)return d===6?'DS':'S';return 'S'}
+if(n<=8)return 'H';if(n===9)return d>=3&&d<=6?'D':'H';if(n===10)return d<=9?'D':'H';if(n===11)return 'D';if(n===12)return d>=4&&d<=6?'S':'H';if(n<=14)return d<=6?'S':'H';if(n<=16)return d<=6?'S':d===10||d===11?'R':'H';if(n===17)return d===11?'RS':'S';return 'S'}
+function analyze(){let box=document.getElementById('result');try{let cards=parseCards(),d=Number(document.getElementById('dealer').value),t=total(cards),code=getCode(cards,d);if(code==='BUST'){box.innerHTML='<div class="muted">分析结果</div><div class="action">已经爆牌</div>当前点数 '+t.n+'，超过21点。';return}let action=code,why='';if(code==='D'&&!document.getElementById('double').checked){action='H';why='不允许加倍，因此改为要牌。'}if(code==='DS'&&!document.getElementById('double').checked){action='S';why='不允许加倍，因此改为停牌。'}if(code==='R'&&!document.getElementById('surrender').checked){action='H';why='不允许投降，因此改为要牌。'}if(code==='RS'&&!document.getElementById('surrender').checked){action='S';why='不允许投降，因此改为停牌。'}const names={H:'要牌（HIT）',S:'停牌（STAND）',D:'加倍（DOUBLE）',DS:'可加倍则加倍，否则停牌',R:'可投降则投降，否则要牌',RS:'可投降则投降，否则停牌'};let pair=cards.length===2&&cards[0]===cards[1];box.innerHTML='<div class="muted">策略建议</div><div class="action">'+names[action]+'</div><div>你的点数：<b>'+t.n+(t.soft?'（软点数）':'（硬点数）')+'</b></div><div>庄家明牌：<b>'+(d===11?'A':d===10?'10/J/Q/K':d)+'</b></div><div>'+ (why||'按参考策略表给出建议。')+'</div>'+(pair?'<p class="muted">你拿到一对牌。参考图片没有对子分牌表，因此本工具不提供分牌建议。</p>':'')}
+catch(e){box.innerHTML='<b>输入有误</b><p>'+e.message+'</p>'}}
+document.getElementById('analyze').addEventListener('click',analyze);
+</script>
+</body></html>
